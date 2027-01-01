@@ -1,19 +1,27 @@
-# CI and agents in CI
+# CI
 
-## Required checks
+## One full check per change
 
-`main` accepts changes only through a pull request that passes three checks:
+`main` accepts changes only through a pull request that passes the required check `ci-passed` (`ci.yml`). It proves that the gate from `standards/stack.md` passes, that the title, which becomes the squash commit, is a Conventional Commit, and that agent skills are in sync.
 
-| Check       | Workflow        | What it proves                                                             |
-| ----------- | --------------- | -------------------------------------------------------------------------- |
-| `ci-passed` | `ci.yml`        | The gate from `standards/stack.md` passes, and agent skills are in sync    |
-| `pr-title`  | `pr-title.yml`  | The title, which becomes the squash commit, is a Conventional Commit       |
-| `ai-review` | `ai-review.yml` | An independent reviewer found no blocker from `standards/review-rubric.md` |
+| When                      | What runs                                                          |
+| ------------------------- | ------------------------------------------------------------------ |
+| While working             | the tests your change touches (`standards/stack.md`)               |
+| Commit                    | format and lint of the staged files, and the commit message        |
+| Push                      | only the guard that refuses a push to `main`                       |
+| Draft pull request        | nothing                                                            |
+| Pull request marked ready | the full gate, once, and again only when new commits are pushed    |
+| After the merge           | nothing: GitHub checks the pull request already merged with `main` |
 
-- `ci-passed` gathers every CI job, so adding or renaming a job never needs a ruleset change.
-- A skipped check counts as passed. Drafts and Dependabot pull requests skip `ai-review` on purpose; nothing else should skip a required check.
-- When `ai-review` can't run (agents paused, a fork, no token), it fails. A maintainer then reviews and merges with the ruleset bypass, which GitHub records.
+- Work in a draft and mark the pull request ready when it is finished. Each push to a ready pull request pays for the full gate again.
+- After correcting a rejected title, rerun the failed job; it reads the current title.
+- A project without a CI budget runs the gate locally once, before the merge, and pastes its output under Evidence.
+- Keep the check in one job. GitHub bills every job by the started minute and sets each one up from nothing.
 - The ruleset and repository settings come from the factory's `setup-github` script, not from clicks in the settings page.
+
+## Review
+
+An agent reviews a change once, before it is marked ready: the `review-pr` skill in a fresh context, so the reviewer is never the author. Fix the blockers, then mark it ready. A human merges.
 
 ## Writing workflows
 
@@ -26,19 +34,3 @@
 - A job triggered by `workflow_run` works on the exact commit that ran (`workflow_run.head_sha`) and stops if the branch has moved on.
 - No `paths:` filters on workflows that produce required checks: a check that never starts blocks the pull request forever. Filter inside the job instead.
 - Concurrency groups cancel superseded runs for the same pull request, except runs that may be pushing.
-
-## Agents in CI
-
-| Trigger                                          | Workflow        | Result                                                         |
-| ------------------------------------------------ | --------------- | -------------------------------------------------------------- |
-| Label an issue `agent`                           | `claude.yml`    | Claude implements it on `agent/<issue>-…` and opens a draft PR |
-| Mention `@claude` in an issue or PR comment      | `claude.yml`    | Claude answers or pushes the requested change                  |
-| A ready PR is opened or updated                  | `ai-review.yml` | Review comments and a PASS or FAIL verdict                     |
-| `ci` or `ai-review` fails on an `agent/*` branch | `babysit.yml`   | Claude fixes the cause and pushes, up to three times           |
-
-- Only accounts with write access can trigger an agent, and comment triggers are filtered to owners, members, and collaborators before a job starts.
-- Agents can't push to `main` (ruleset) or merge (no tool for it). A human merges.
-- **Kill switch:** set the repository variable `AGENTS_PAUSED` to `true` (`gh variable set AGENTS_PAUSED --body true`). Every agent workflow stops; `ai-review` fails closed.
-- **Budgets:** each agent run has a turn limit and a job timeout; reviews skip drafts; babysit stops after three attempts per PR and labels it `needs-human`. Remove the `babysit-N` labels to give it more attempts.
-- Agents authenticate with the `CLAUDE_CODE_OAUTH_TOKEN` secret and push through the Claude GitHub App, so their pushes trigger CI. A push made with the default `GITHUB_TOKEN` would not.
-- Agent tool permissions list exact commands. A wildcard such as `Bash(git push:*)` lets crafted flags run arbitrary code on the runner.

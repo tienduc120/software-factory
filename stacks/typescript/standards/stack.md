@@ -2,20 +2,20 @@
 
 ## Toolchain
 
-- Node 24 LTS (`.nvmrc`), pnpm (pinned in `package.json#packageManager`), ESM only.
+- Node 26 LTS (`.nvmrc`), pnpm (pinned in `package.json#packageManager`), ESM only.
 - TypeScript strict with legacy decorators (for DI), ESLint with typescript-eslint strict type-checked rules, Prettier, Vitest, tsx for local runs.
 - Dependency injection: Inversify with decorators.
 
 ## Commands
 
-| Command         | Purpose                                                                                                                   |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm install`  | Install dependencies and git hooks.                                                                                       |
-| `pnpm verify`   | **The gate.** Format check, lint, typecheck, tests with coverage, build. Must pass before a PR. CI runs the same command. |
-| `pnpm test`     | Run tests once. `pnpm test:watch` to watch; `pnpm test:coverage` adds the coverage gate.                                  |
-| `pnpm lint:fix` | Auto-fix lint issues.                                                                                                     |
-| `pnpm format`   | Format all files.                                                                                                         |
-| `pnpm dev`      | Run `src/main.ts` with restart on change.                                                                                 |
+| Command         | Purpose                                                                                                              |
+| --------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `pnpm install`  | Install dependencies and git hooks.                                                                                  |
+| `pnpm verify`   | **The gate.** Format check, lint, typecheck, tests with coverage, build. CI runs it once, when a PR is marked ready. |
+| `pnpm test`     | Run tests once. Add `--changed main` for only the tests your branch touches, which is what you run while working.    |
+| `pnpm lint:fix` | Auto-fix lint issues.                                                                                                |
+| `pnpm format`   | Format all files.                                                                                                    |
+| `pnpm dev`      | Run `src/main.ts` with restart on change.                                                                            |
 
 ## TypeScript rules
 

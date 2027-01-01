@@ -19,18 +19,17 @@ The factory follows the standards it ships. Read them in the payload:
 
 ## Commands
 
-| Command               | Purpose                                                                                 |
-| --------------------- | --------------------------------------------------------------------------------------- |
-| `pnpm verify`         | **The gate**: format check and the factory's unit tests.                                |
-| `pnpm smoke`          | Installs into temp projects and proves every gate fires (needs network, a few minutes). |
-| `pnpm lint:workflows` | actionlint on every workflow, the factory's and the shipped ones (needs Go).            |
+| Command               | Purpose                                                                                  |
+| --------------------- | ---------------------------------------------------------------------------------------- |
+| `pnpm verify`         | **The gate**: format check and the factory's unit tests.                                 |
+| `pnpm smoke`          | Installs into temp projects and proves every gate fires (needs network, about a minute). |
+| `pnpm lint:workflows` | actionlint on every workflow, the factory's and the shipped ones (needs Go).             |
 
 ## Rules for changes
 
 - A new or changed rule in `core/standards/` or `stacks/*/standards/` updates `docs/rule-coverage.md`.
 - A new lint rule or guard gets a probe in `scripts/smoke.mjs` (lint) or a case in `test/guard.test.mjs` (guard), proving it fires for the intended reason.
-- Root `.github/workflows/{pr-title,ai-review,claude,babysit}.yml` and `.github/pull_request_template.md` are copies of the payload; `test/dogfood.test.mjs` fails if they drift. Change the payload, then copy.
-- Work deferred to a later phase goes in `docs/roadmap.md`.
+- Root `.github/pull_request_template.md`, `commitlint.config.mjs`, and `.nvmrc` are copies of the payload; `test/dogfood.test.mjs` fails if they drift. Change the payload, then copy.
 - Never copy text or code from other projects' internal rule sets. Credit public sources in `README.md`.
 
 ## Hard rules

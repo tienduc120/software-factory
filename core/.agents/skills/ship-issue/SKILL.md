@@ -15,6 +15,6 @@ Input: an issue number or link.
    - Hard-to-reverse decision: write the ADR first, same way.
 4. Branch from an up-to-date `main`: `git switch main && git pull --ff-only && git switch -c agent/<issue>-<short-slug>`.
 5. For each acceptance criterion, write a test that fails, then the code that makes it pass. Read the standards AGENTS.md lists for the files you touch, and follow the patterns already in the codebase.
-6. Run the `verify` skill until the gate passes.
+6. Run the `verify` skill.
 7. Run the `open-pr` skill. It self-reviews, commits through the `commit` skill, and opens the draft PR.
 8. Report: the PR link, the evidence for each criterion, the decisions you made, and what you left out.

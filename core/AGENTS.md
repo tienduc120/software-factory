@@ -21,20 +21,20 @@ Then read the standard that matches the task:
 | React or any UI                                  | standards/react.md                                          |
 | input, auth, secrets, dependencies               | standards/security.md                                       |
 | branches, commits, pull requests                 | standards/git.md                                            |
-| CI workflows, required checks, agents in CI      | standards/ci.md                                             |
+| CI workflows, the required check, when CI runs   | standards/ci.md                                             |
 | reviewing a PR                                   | standards/review-rubric.md                                  |
 
 ## Skills
 
 Step-by-step procedures live in `.agents/skills/<name>/SKILL.md`. Claude Code reads identical copies from `.claude/skills/`, and CI fails if they differ. Follow the one that fits the task:
 
-| Task                                  | Skill        |
-| ------------------------------------- | ------------ |
-| implement or fix an issue             | `ship-issue` |
-| commit                                | `commit`     |
-| open a pull request                   | `open-pr`    |
-| review a pull request or diff         | `review-pr`  |
-| run the gate, or fix a failing CI run | `verify`     |
+| Task                                 | Skill        |
+| ------------------------------------ | ------------ |
+| implement or fix an issue            | `ship-issue` |
+| commit                               | `commit`     |
+| open a pull request                  | `open-pr`    |
+| review a pull request or diff        | `review-pr`  |
+| check your work, or fix a failing CI | `verify`     |
 
 ## Before writing code
 
@@ -45,14 +45,14 @@ Step-by-step procedures live in `.agents/skills/<name>/SKILL.md`. Claude Code re
 ## Definition of done
 
 1. Every acceptance criterion has evidence: a test name, command output, or screenshot.
-2. The gate command from `standards/stack.md` passes locally.
+2. The tests your change touches pass locally, and an independent review (`review-pr` skill) left no blocker. The full gate then runs once, in CI, when the pull request is marked ready (`standards/ci.md`).
 3. The diff contains only what the issue needs, with no temporary debugging code left in.
 4. The PR description follows `.github/pull_request_template.md`.
 
 ## Hard rules
 
 - Never push to `main`. Work on a branch and open a PR.
-- Never merge a pull request. A human merges after the checks and the review pass.
+- Never merge a pull request. A human merges after the required check and the review pass.
 - Never post PR or issue comments or reviews from a local session; they appear under the user's name. Print reviews instead.
 - Never bypass hooks with `--no-verify`, `HUSKY=0`, `LEFTHOOK=0`, or `core.hooksPath`.
 - Never edit CI workflows, lint/format/compiler configs, `eslint-rules/`, `standards/`, agent config folders (`.claude/`, `.agents/`, `.cursor/`, `.kiro/`), or CODEOWNERS to make your change pass. If a rule is wrong, say so in the PR and propose the change in a separate PR.

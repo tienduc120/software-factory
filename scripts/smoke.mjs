@@ -18,6 +18,7 @@ const APPLICATION = 'src/modules/ordering/application';
 const INFRASTRUCTURE = 'src/modules/ordering/infrastructure';
 
 // Each probe must fail lint, and fail because of `rule`, so a crashing config can't pass it.
+// All probes are linted in one run, each in its own file.
 const LINT_PROBES = [
   { rule: 'no-explicit-any', file: 'src/probe.ts', source: 'export const value: any = 1;\n' },
   {
@@ -166,6 +167,12 @@ const LINT_PROBES = [
   },
 ];
 
+// The anti-corruption layer may use another module's contracts.
+const ALLOWED_PROBE = {
+  file: 'src/modules/billing/infrastructure/acl/probe.ts',
+  source: "export { isOrderPlacedV1 } from '../../../ordering/contracts/order-placed-v1.ts';\n",
+};
+
 // Each command goes through the hook exactly as installed in .claude/settings.json.
 const GUARD_PROBES = [
   { command: 'git commit --no-verify -m "chore: skip hooks"', isBlocked: true },
@@ -200,15 +207,34 @@ function expect(project, label, command, shouldPass, input) {
   report(label, ok === shouldPass, output);
 }
 
-function withFile(project, rel, source, action) {
-  const file = join(project, rel);
-  mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, source);
+function withFiles(project, files, action) {
+  const paths = files.map(({ file }) => join(project, file));
+  files.forEach(({ source }, i) => {
+    mkdirSync(dirname(paths[i]), { recursive: true });
+    writeFileSync(paths[i], source);
+  });
   try {
-    action();
+    action(paths);
   } finally {
-    rmSync(file);
+    for (const path of paths) rmSync(path);
   }
+}
+
+/** Lints the probes in one ESLint run and returns the rule ids reported for each. */
+function lintProbes(project, probes) {
+  let reported = [];
+  withFiles(project, probes, (paths) => {
+    const { output } = run(
+      project,
+      `pnpm eslint --format json ${probes.map((p) => p.file).join(' ')}`,
+    );
+    const json = output.slice(output.indexOf('[{'), output.lastIndexOf('}]') + 2);
+    const results = new Map(JSON.parse(json).map((r) => [r.filePath.toLowerCase(), r.messages]));
+    reported = paths.map((path) =>
+      (results.get(path.toLowerCase()) ?? []).map(({ ruleId }) => ruleId ?? 'parse error'),
+    );
+  });
+  return reported;
 }
 
 const COMMIT = 'git -c user.name=smoke -c user.email=smoke@example.com commit -q';
@@ -280,50 +306,40 @@ function smoke(hooks) {
   );
   rmSync(remote, { recursive: true, force: true });
 
-  for (const { rule, file, source } of LINT_PROBES) {
-    withFile(project, file, source, () => {
-      const { ok, output } = run(project, `pnpm eslint ${file}`);
+  const probes = [...LINT_PROBES, ALLOWED_PROBE].map((probe, i) => ({
+    ...probe,
+    file: probe.file.replace('probe', `probe-${i}`),
+  }));
+  lintProbes(project, probes).forEach((rules, i) => {
+    const { rule, file, source } = probes[i];
+    if (rule === undefined) {
       report(
-        `lint ${rule} rejects ${file}: ${source.split('\n')[0]}`,
-        !ok && output.includes(rule),
-        output,
+        `lint accepts ${file}: ${source.split('\n')[0]}`,
+        rules.length === 0,
+        rules.join('\n'),
       );
-    });
-  }
-  withFile(
-    project,
-    'src/modules/billing/infrastructure/acl/probe.ts',
-    "export { isOrderPlacedV1 } from '../../../ordering/contracts/order-placed-v1.ts';\n",
-    () =>
-      expect(
-        project,
-        "the anti-corruption layer can use another module's contracts",
-        'pnpm eslint src/modules/billing',
-        true,
-      ),
-  );
-  withFile(
-    project,
-    `${DOMAIN}/probe.ts`,
-    [
-      'export function classifyOrderSize(quantity: number): string {',
-      '  if (quantity > 50) return "bulk";',
-      '  if (quantity > 10) return "large";',
-      '  if (quantity > 5) return "medium";',
-      '  if (quantity > 1) return "small";',
-      '  return "single";',
-      '}',
-      '',
-    ].join('\n'),
-    () => {
-      const { ok, output } = run(project, 'pnpm test:coverage');
-      report(
-        'coverage gate rejects untested domain logic',
-        !ok && /threshold/i.test(output),
-        output,
-      );
-    },
-  );
+      return;
+    }
+    report(
+      `lint ${rule} rejects ${file}: ${source.split('\n')[0]}`,
+      rules.some((id) => id === rule || id.endsWith(`/${rule}`)),
+      `reported: ${rules.join(', ') || 'nothing'}`,
+    );
+  });
+  const untested = [
+    'export function classifyOrderSize(quantity: number): string {',
+    '  if (quantity > 50) return "bulk";',
+    '  if (quantity > 10) return "large";',
+    '  if (quantity > 5) return "medium";',
+    '  if (quantity > 1) return "small";',
+    '  return "single";',
+    '}',
+    '',
+  ].join('\n');
+  withFiles(project, [{ file: `${DOMAIN}/probe.ts`, source: untested }], () => {
+    const { ok, output } = run(project, 'pnpm test:coverage');
+    report('coverage gate rejects untested domain logic', !ok && /threshold/i.test(output), output);
+  });
 
   if (!keep) rmSync(project, { recursive: true, force: true });
 }

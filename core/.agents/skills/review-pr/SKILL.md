@@ -15,4 +15,4 @@ The reviewer must not be the author. Run this in a fresh context: in Claude Code
 4. Keep only findings that cite a rule and have a concrete failure scenario: this input or state gives this wrong result. When unsure, ask a question instead.
 5. Skip what lint, the formatter, or the compiler already catch, and anything already raised on the PR.
 6. Output the report in the rubric's format: the verdict, then the findings table.
-7. Print the report in the session. Local sessions never post comments or reviews on GitHub; the AI review in CI posts its own.
+7. Print the report in the session. Local sessions never post comments or reviews on GitHub.

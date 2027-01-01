@@ -2,18 +2,7 @@
 
 A versioned kit that installs one set of coding standards, agent instructions, and quality gates into every TypeScript/Node project. Code is held to the same bar whether a human or any AI agent wrote it.
 
-## Status
-
-| Phase                   | Contents                                                                                                        | Status |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------- | ------ |
-| 1. Standards            | standards, AGENTS.md, TypeScript toolchain, git hooks, DDD/Clean Architecture + starter, PR and ADR templates   | done   |
-| 2. Gates                | CI, PR title check, branch ruleset, CODEOWNERS, `setup-github` script, Dependabot                               | done   |
-| 3. Agents (local)       | skills (ship an issue, commit, open a PR, review, verify), reviewer subagent, guard hooks, permission allowlist | done   |
-| 4. Agents (cloud)       | issue → PR, AI review as a required check, babysit, kill switch, budgets                                        | done   |
-| 5. Auto-merge, optional | tiered auto-merge for low-risk PRs                                                                              |        |
-| 6. Improvement loop     | reflect on review corrections, sync factory updates into projects                                               |        |
-
-Phases 2 to 4 are validated locally (unit tests, actionlint, and the smoke test). The GitHub side, meaning the ruleset and the agent workflows, proves itself on the first real pull request.
+What a project gets: standards and an `AGENTS.md` every agent reads, a strict TypeScript toolchain with architecture lint rules, git hooks, a guard that blocks risky agent commands, skills (ship an issue, commit, open a PR, review, verify), a CI workflow that runs the full gate once per change, and a script that protects `main`.
 
 ## Use
 
@@ -32,18 +21,15 @@ node scripts/setup-github.mjs octocat/my-service          # prints what it would
 node scripts/setup-github.mjs octocat/my-service --apply  # changes it
 ```
 
-It allows squash merges only, deletes merged branches, creates the `agent` label, and creates or updates the `protect-main` ruleset: pull request required, checks `ci-passed`, `pr-title`, and `ai-review` required, no force push, linear history. Then, by hand:
-
-1. Install the [Claude GitHub App](https://github.com/apps/claude) on the repository, so agent pushes trigger CI.
-2. `claude setup-token`, then `gh secret set CLAUDE_CODE_OAUTH_TOKEN --repo octocat/my-service`.
+It allows squash merges only, deletes merged branches, and creates or updates the `protect-main` ruleset: pull request required, check `ci-passed` required, no force push, linear history.
 
 Rulesets are free on public repositories; private ones need GitHub Pro or an organization plan. Without a ruleset, the pre-push guard and CI still run, but nothing stops a merge with failing checks.
 
 ### Day to day
 
-- Label an issue `agent`: Claude implements it and opens a draft PR. Comment `@claude …` on an issue or PR to ask for a change.
-- Mark a PR ready: the AI review runs. A FAIL verdict blocks the merge; on `agent/*` branches, babysit tries up to three fixes.
-- You merge. Set the `AGENTS_PAUSED` variable to `true` to stop every agent at once.
+- Ask an agent to ship an issue: it works test first, runs the tests it touches, and opens a draft PR.
+- Have a fresh session review the draft (`review-pr`), then mark it ready. CI runs the full gate, once.
+- You merge.
 
 Details: [core/standards/ci.md](core/standards/ci.md).
 
@@ -59,7 +45,7 @@ The repo holds two different things: the **payload** copied into projects, and t
 | `stacks/<stack>/starter/`      | Reference code for new projects only: two bounded contexts (`ordering`, `billing`) talking through contracts, an outbox, an anti-corruption layer, logging and telemetry |
 | `scripts/`                     | The factory's tooling: `install.mjs`, `setup-github.mjs`, `smoke.mjs`, `lint-workflows.mjs`, and their `lib/`                                                            |
 | `test/`                        | Unit tests for the installer, the guard, GitHub setup, and the dogfood copies                                                                                            |
-| `.github/`                     | The factory's own CI. The agent workflows and PR template are copies of the payload, so the factory runs what it ships                                                   |
+| `.github/`                     | The factory's own CI                                                                                                                                                     |
 | `docs/`                        | Documentation about the factory itself                                                                                                                                   |
 
 Root files (`README.md`, `package.json`, `.gitignore`) belong to the factory. If the payload sat at the root too, the factory's `package.json` and README would collide with the ones meant for projects, the installer would need an exclude list that grows with every new file, and the factory's own CI in `.github/` would be copied into every project.
@@ -68,7 +54,7 @@ Root files (`README.md`, `package.json`, `.gitignore`) belong to the factory. If
 
 ```sh
 pnpm verify          # format check and unit tests: the gate
-pnpm smoke           # installs into temp projects and proves every gate fires, for both hook runners (needs network)
+pnpm smoke           # installs into temp projects and proves every gate fires, for both hook runners (needs network, about a minute each)
 pnpm lint:workflows  # actionlint on every workflow (needs Go)
 pnpm format
 ```
@@ -83,7 +69,7 @@ Agents working on the factory itself read the root [AGENTS.md](AGENTS.md).
 - Evidence over claims: every PR shows its change working.
 - `AGENTS.md` is the single source of truth for every agent. See [docs/agents.md](docs/agents.md).
 
-How this differs from pstack and other well-known stacks: [docs/comparison.md](docs/comparison.md). Every rule and what enforces it: [docs/rule-coverage.md](docs/rule-coverage.md). Rules scheduled for later phases: [docs/roadmap.md](docs/roadmap.md).
+How this differs from pstack and other well-known stacks: [docs/comparison.md](docs/comparison.md). Every rule and what enforces it: [docs/rule-coverage.md](docs/rule-coverage.md).
 
 ## License
 
@@ -95,12 +81,11 @@ This repo adapts ideas from the work below. No code was copied from it; the word
 
 **Agent workflows and software factories**
 
-- [pstack](https://github.com/cursor/plugins/tree/main/pstack) by Lauren Tan: one-rule principles, playbooks, the author never approving their own merge, evidence before merge, a stop order for every agent.
+- [pstack](https://github.com/cursor/plugins/tree/main/pstack) by Lauren Tan: one-rule principles, playbooks, the author never approving their own merge, evidence before merge.
 - [superpowers](https://github.com/obra/superpowers) by Jesse Vincent: plan before code, test first, a fresh context per task.
 - [gstack](https://github.com/garrytan/gstack) by Garry Tan: separate roles for implementing, reviewing, testing, and shipping.
 - [everything-claude-code](https://github.com/affaan-m/everything-claude-code) by affaan-m: hooks that block mistakes as they happen.
 - [Warp: software factory](https://docs.warp.dev/platform/software-factory/): the inner (execution) and outer (improvement) loops.
-- [claude-code-action](https://github.com/anthropics/claude-code-action) by Anthropic: running Claude in GitHub Actions.
 
 **Agent instruction formats**
 

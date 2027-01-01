@@ -1,6 +1,6 @@
 # Rule coverage
 
-Every rule from the imported rule set and the owner's own list, where it now lives, and what enforces it. **lint**, **types**, and **coverage** fail `pnpm verify`; `pnpm smoke` proves each lint rule fires. **review** means the review rubric checks it, by a human and by the required `ai-review` check. **guard** means `.agents/guards/guard.mjs` blocks it before it runs. **roadmap** means it is scheduled in [roadmap.md](roadmap.md).
+Every rule from the imported rule set and the owner's own list, where it now lives, and what enforces it. **lint**, **types**, and **coverage** fail `pnpm verify`; `pnpm smoke` proves each lint rule fires. **review** means the review rubric checks it, by a human and by an agent in a fresh context. **guard** means `.agents/guards/guard.mjs` blocks it before it runs.
 
 ## Code
 
@@ -22,7 +22,7 @@ Every rule from the imported rule set and the owner's own list, where it now liv
 | DI with decorators, explicit tokens                                                           | stack, starter            | smoke (tsc, tsx, Vitest)                       |
 | No obvious comments; no URLs in comments                                                      | conventions               | review                                         |
 | Constants for paths, URLs, limits; reuse before adding                                        | conventions               | review                                         |
-| Env vars in every environment; test env in one place; no real values in CI                    | conventions               | review; parity check in the roadmap            |
+| Env vars in every environment; test env in one place; no real values in CI                    | conventions               | review                                         |
 | No `console`; structured logger                                                               | conventions               | lint                                           |
 
 ## Architecture
@@ -90,32 +90,33 @@ Every rule from the imported rule set and the owner's own list, where it now liv
 
 ## Operations
 
-| Rule                                                                           | Where                              | Enforced by                       |
-| ------------------------------------------------------------------------------ | ---------------------------------- | --------------------------------- |
-| SLOs, error budgets, symptom-based alerts                                      | observability, runbooks            | review; alerts as code in roadmap |
-| Structured logs with trace and request ids; access log per request             | observability, starter logger      | review                            |
-| Runtime and host metrics (CPU, memory, event loop, GC)                         | observability, starter telemetry   | smoke (telemetry starts)          |
-| Health endpoints, graceful shutdown, timeouts, bounded pools, rate limits      | observability                      | review, service starter (roadmap) |
-| Runbooks for CPU, memory, slow requests, database, abnormal traffic, profiling | docs/runbooks                      | review                            |
-| Blameless postmortems with owned action items                                  | observability, postmortem template | review                            |
+| Rule                                                                           | Where                              | Enforced by              |
+| ------------------------------------------------------------------------------ | ---------------------------------- | ------------------------ |
+| SLOs, error budgets, symptom-based alerts                                      | observability, runbooks            | review                   |
+| Structured logs with trace and request ids; access log per request             | observability, starter logger      | review                   |
+| Runtime and host metrics (CPU, memory, event loop, GC)                         | observability, starter telemetry   | smoke (telemetry starts) |
+| Health endpoints, graceful shutdown, timeouts, bounded pools, rate limits      | observability                      | review                   |
+| Runbooks for CPU, memory, slow requests, database, abnormal traffic, profiling | docs/runbooks                      | review                   |
+| Blameless postmortems with owned action items                                  | observability, postmortem template | review                   |
 
 ## Process
 
-| Rule                                                                       | Where                  | Enforced by                                   |
-| -------------------------------------------------------------------------- | ---------------------- | --------------------------------------------- |
-| Conventional Commits with scope; summary under 72 characters               | git                    | hook (commitlint) + CI (`pr-title`, required) |
-| Never `--no-verify`; never push to `main`                                  | AGENTS.md, git         | guard + pre-push hook + ruleset               |
-| PR template with design diagram and evidence                               | git, PR template       | template + review                             |
-| Trunk-based branches, hotfix branches, release tags                        | git                    | review                                        |
-| Spec first for features (EARS requirements, design, tasks, approvals)      | workflow               | review + `ship-issue` skill                   |
-| ADRs with options, Y-statement, consequences, status history               | workflow, ADR template | review                                        |
-| Review severities (must/want/nits) and finding rules                       | review-rubric          | `ai-review` required check                    |
-| Agents can't post PR comments from local sessions; destructive SQL blocked | AGENTS.md              | guard                                         |
-| Agents never merge; a human merges after the required checks pass          | AGENTS.md, ci          | guard + ruleset                               |
-| Required checks `ci-passed`, `pr-title`, `ai-review`; squash only          | ci                     | ruleset (`setup-github`)                      |
-| Workflows: least permissions, timeouts, SHA pins, untrusted input via env  | ci                     | actionlint in the factory's CI + review       |
-| Agent kill switch, turn limits, timeouts, babysit attempt cap              | ci                     | agent workflows                               |
-| Skills identical for every agent                                           | AGENTS.md              | CI (`diff -r`)                                |
+| Rule                                                                         | Where                  | Enforced by                             |
+| ---------------------------------------------------------------------------- | ---------------------- | --------------------------------------- |
+| Conventional Commits with scope; summary under 72 characters                 | git                    | hook (commitlint) + CI (title check)    |
+| Never `--no-verify`; never push to `main`                                    | AGENTS.md, git         | guard + pre-push hook + ruleset         |
+| PR template with design diagram and evidence                                 | git, PR template       | template + review                       |
+| Trunk-based branches, hotfix branches, release tags                          | git                    | review                                  |
+| Spec first for features (EARS requirements, design, tasks, approvals)        | workflow               | review + `ship-issue` skill             |
+| ADRs with options, Y-statement, consequences, status history                 | workflow, ADR template | review                                  |
+| Review severities (must/want/nits) and finding rules                         | review-rubric          | `review-pr` skill                       |
+| Agents can't post PR comments from local sessions; destructive SQL blocked   | AGENTS.md              | guard                                   |
+| Agents never merge; a human merges after the required check passes           | AGENTS.md, ci          | guard + ruleset                         |
+| Required check `ci-passed`; squash only                                      | ci                     | ruleset (`setup-github`)                |
+| Workflows: least permissions, timeouts, SHA pins, untrusted input via env    | ci                     | actionlint in the factory's CI + review |
+| One full check per change: a ready PR only, one job, nothing after the merge | ci                     | `ci.yml`                                |
+| One behavior, one test, at the outermost layer that shows it                 | testing                | review                                  |
+| Skills identical for every agent                                             | AGENTS.md              | CI (`diff -r`)                          |
 
 ## Not adopted
 
