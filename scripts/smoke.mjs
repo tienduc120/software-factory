@@ -1,6 +1,6 @@
 // End-to-end proof that an installed project's gates work. Needs network for pnpm install.
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { install } from './lib/installer.mjs';
@@ -220,7 +220,7 @@ function withFiles(project, files, action) {
   }
 }
 
-/** Lints the probes in one ESLint run and returns the rule ids reported for each. */
+/** Lints the probes in one ESLint run and returns the rule ids reported for each, or undefined if it skipped one. */
 function lintProbes(project, probes) {
   let reported = [];
   withFiles(project, probes, (paths) => {
@@ -231,7 +231,7 @@ function lintProbes(project, probes) {
     const json = output.slice(output.indexOf('[{'), output.lastIndexOf('}]') + 2);
     const results = new Map(JSON.parse(json).map((r) => [r.filePath.toLowerCase(), r.messages]));
     reported = paths.map((path) =>
-      (results.get(path.toLowerCase()) ?? []).map(({ ruleId }) => ruleId ?? 'parse error'),
+      results.get(path.toLowerCase())?.map(({ ruleId }) => ruleId ?? 'parse error'),
     );
   });
   return reported;
@@ -240,7 +240,9 @@ function lintProbes(project, probes) {
 const COMMIT = 'git -c user.name=smoke -c user.email=smoke@example.com commit -q';
 
 function smoke(hooks) {
-  const project = mkdtempSync(join(tmpdir(), `factory-smoke-${hooks}-`));
+  // The long form of the path: Windows runners have a short one (RUNNER~1) in TEMP, and ESLint reports
+  // long ones.
+  const project = realpathSync.native(mkdtempSync(join(tmpdir(), `factory-smoke-${hooks}-`)));
   console.log(`\n== ${hooks}: ${project}`);
   run(project, 'git init -q');
   install({ target: project, stack: 'typescript', hooks });
@@ -312,6 +314,10 @@ function smoke(hooks) {
   }));
   lintProbes(project, probes).forEach((rules, i) => {
     const { rule, file, source } = probes[i];
+    if (rules === undefined) {
+      report(`lint checks ${file}`, false, 'ESLint returned no result for this file');
+      return;
+    }
     if (rule === undefined) {
       report(
         `lint accepts ${file}: ${source.split('\n')[0]}`,
