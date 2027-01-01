@@ -1,0 +1,7 @@
+# pnpm runs a package's install script only when it is allowed here, and refuses to install while
+# one is undecided. None of these is needed: esbuild and lefthook ship ready binaries, the
+# `prepare` script installs the git hooks, and protobufjs only prints a version notice.
+allowBuilds:
+  esbuild: false
+  lefthook: false
+  protobufjs: false

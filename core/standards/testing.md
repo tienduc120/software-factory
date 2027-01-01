@@ -10,6 +10,16 @@ Every behavior has a test, and every test can fail. A test that passes no matter
 - Assert on outputs and observable effects, not on which internal function was called.
 - Domain and application code must keep 90% line and branch coverage (enforced by `test:coverage` in the gate). Elsewhere coverage is a signal, not a target.
 
+## One behavior, one test
+
+Test a behavior at the outermost layer that can show it. An API test proves the route, the use case, the domain rule, and the query at once. Test an inner layer directly only for what the outer test cannot show:
+
+- many inputs to one rule: one API test proves the rule is connected, the unit tests cover its cases;
+- a detail the outer layer hides on purpose, such as the cause behind a generic error;
+- timing, retries, and concurrency.
+
+Before adding a test, look for one that would already fail. Before deleting one as a double, break the code it guards and watch another test fail.
+
 ## What not to test
 
 - Thin wrappers with no logic of their own: a provider that only exposes `useState`, a hook that only forwards to a query library, a container that only wires parts together, re-export `index.ts` files, type-only files, style-only files. Their behavior is covered by the tests of whatever uses them.

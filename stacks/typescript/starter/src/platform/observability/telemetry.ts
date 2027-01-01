@@ -3,7 +3,8 @@ import { OTLPMetricExporter } from '@opentelemetry/exporter-metrics-otlp-http';
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http';
 import { HostMetrics } from '@opentelemetry/host-metrics';
 import { RuntimeNodeInstrumentation } from '@opentelemetry/instrumentation-runtime-node';
-import { NodeSDK, metrics as sdkMetrics } from '@opentelemetry/sdk-node';
+import { PeriodicExportingMetricReader } from '@opentelemetry/sdk-metrics';
+import { NodeSDK } from '@opentelemetry/sdk-node';
 
 /**
  * Traces plus runtime metrics (event loop delay, heap, GC) and host metrics (CPU, memory).
@@ -13,9 +14,7 @@ export function startTelemetry(env: NodeJS.ProcessEnv = process.env): NodeSDK | 
   if (env.OTEL_EXPORTER_OTLP_ENDPOINT === undefined) return undefined;
   const sdk = new NodeSDK({
     traceExporter: new OTLPTraceExporter(),
-    metricReaders: [
-      new sdkMetrics.PeriodicExportingMetricReader({ exporter: new OTLPMetricExporter() }),
-    ],
+    metricReaders: [new PeriodicExportingMetricReader({ exporter: new OTLPMetricExporter() })],
     instrumentations: [new RuntimeNodeInstrumentation()],
   });
   sdk.start();

@@ -7,11 +7,7 @@ import { join, relative } from 'node:path';
 import { FACTORY_ROOT } from './lib/installer.mjs';
 
 const ACTIONLINT = 'github.com/rhysd/actionlint/cmd/actionlint@v1.7.12';
-const WORKFLOW_DIRS = [
-  '.github/workflows',
-  'core/.github/workflows',
-  'stacks/typescript/.github/workflows',
-];
+const WORKFLOW_DIRS = ['.github/workflows', 'stacks/typescript/.github/workflows'];
 
 const files = WORKFLOW_DIRS.flatMap((dir) =>
   readdirSync(join(FACTORY_ROOT, dir))

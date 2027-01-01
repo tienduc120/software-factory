@@ -1,45 +1,47 @@
-# The gate from standards/stack.md, run where nobody can skip it.
+# The gate from standards/stack.md. It runs once per change: on a pull request to main that is
+# ready for review. A draft waits, and nothing runs after the merge, because GitHub checks the
+# pull request already merged with main.
 # No path filters: a required check that never starts blocks the pull request forever.
 name: ci
 
 on:
   pull_request:
-  push:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.sha }}
+  group: ci-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
-  verify:
+  # The one required check. One job, because every job is billed by the started minute.
+  ci-passed:
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           cache: true
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
       - run: pnpm install --frozen-lockfile
-      - run: pnpm verify
+      - name: Check the title is a Conventional Commit
+        # It becomes the squash commit on main. Read live, so a rerun sees a corrected title.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json title --jq .title | pnpm exec commitlint
       - name: Check agent skills are identical for every agent
         run: diff -r .agents/skills .claude/skills
-
-  # The one required check, so adding or renaming a job never needs a ruleset change.
-  ci-passed:
-    if: always()
-    needs: [verify]
-    runs-on: ubuntu-latest
-    timeout-minutes: 2
-    steps:
-      - name: Fail unless every job succeeded
-        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
-        run: exit 1
+      - run: pnpm verify

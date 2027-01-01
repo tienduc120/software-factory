@@ -10,7 +10,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import { FACTORY_ROOT, install } from '../scripts/lib/installer.mjs';
 
@@ -66,11 +66,8 @@ describe('install into an empty directory', () => {
       '.claude/agents/reviewer.md',
       '.claude/settings.json',
       '.github/workflows/ci.yml',
-      '.github/workflows/pr-title.yml',
-      '.github/workflows/ai-review.yml',
-      '.github/workflows/claude.yml',
-      '.github/workflows/babysit.yml',
       '.github/dependabot.yml',
+      'pnpm-workspace.yaml',
       'eslint.config.mjs',
       'eslint-rules/architecture.mjs',
       '.vscode/settings.json',
@@ -147,6 +144,23 @@ describe('install into an empty directory', () => {
       stack: 'typescript',
       hooks: 'lefthook',
     });
+  });
+});
+
+describe('files the factory no longer ships', () => {
+  it('names the ones still in the project, and leaves them in place', () => {
+    const old = ['.github/workflows/babysit.yml', '.claude/skills/commit/SKILL.md'];
+    for (const rel of old) {
+      mkdirSync(dirname(join(target, rel)), { recursive: true });
+      writeFileSync(join(target, rel), 'old\n');
+    }
+
+    const result = install({ target, stack: 'typescript', force: true });
+
+    assert.deepStrictEqual(
+      { retired: result.retired, kept: existing(old) },
+      { retired: old, kept: old },
+    );
   });
 });
 

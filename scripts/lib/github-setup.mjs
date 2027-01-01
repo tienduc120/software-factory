@@ -2,7 +2,7 @@
 export const GITHUB_ACTIONS_APP_ID = 15368;
 export const REPOSITORY_ADMIN_ROLE_ID = 5;
 export const RULESET_NAME = 'protect-main';
-export const REQUIRED_CHECKS = ['ci-passed', 'pr-title', 'ai-review'];
+export const REQUIRED_CHECK = 'ci-passed';
 
 const REPO_FORMAT = /^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/;
 
@@ -15,16 +15,16 @@ export function parseRepo(repo) {
 
 /**
  * With no second reviewer, approvals stay at 0: GitHub never lets authors approve their own
- * pull request, and the required checks (including the AI review) still gate every merge.
+ * pull request, and the required check still gates every merge.
  */
-export function buildRuleset({ approvals = 0, aiReview = true } = {}) {
+export function buildRuleset({ approvals = 0 } = {}) {
   const hasReviewers = approvals > 0;
   return {
     name: RULESET_NAME,
     target: 'branch',
     enforcement: 'active',
     conditions: { ref_name: { include: ['~DEFAULT_BRANCH'], exclude: [] } },
-    // Admins can merge a PR whose checks can't run (a fork, paused agents); direct pushes stay blocked.
+    // Admins can merge a PR whose checks can't run (a GitHub outage, say); direct pushes stay blocked.
     bypass_actors: [
       {
         actor_id: REPOSITORY_ADMIN_ROLE_ID,
@@ -50,13 +50,13 @@ export function buildRuleset({ approvals = 0, aiReview = true } = {}) {
       {
         type: 'required_status_checks',
         parameters: {
-          // Not strict: requiring an up-to-date branch would rerun every check, including the
-          // AI review, on each open PR after every merge. CI on main catches what slips through.
+          // Not strict: requiring an up-to-date branch would rerun CI on every open PR after each
+          // merge. Two PRs that only break together show up in the next PR's run.
           strict_required_status_checks_policy: false,
           do_not_enforce_on_create: false,
-          required_status_checks: REQUIRED_CHECKS.filter(
-            (check) => aiReview || check !== 'ai-review',
-          ).map((context) => ({ context, integration_id: GITHUB_ACTIONS_APP_ID })),
+          required_status_checks: [
+            { context: REQUIRED_CHECK, integration_id: GITHUB_ACTIONS_APP_ID },
+          ],
         },
       },
     ],
@@ -90,21 +90,6 @@ export function buildSettingsSteps(repo) {
         'squash_merge_commit_message=PR_BODY',
       ],
     },
-    {
-      description: 'Create the label that hands an issue to the cloud agent',
-      args: [
-        'label',
-        'create',
-        'agent',
-        '--repo',
-        repo,
-        '--color',
-        '5319e7',
-        '--description',
-        'Claude implements this issue and opens a draft PR',
-        '--force',
-      ],
-    },
   ];
 }
 
@@ -119,13 +104,4 @@ export function buildRulesetStep(repo, existingId) {
         description: `Update ruleset ${RULESET_NAME} (id ${existingId})`,
         args: ['api', '-X', 'PUT', `repos/${repo}/rulesets/${existingId}`, '--input', '-'],
       };
-}
-
-export function buildManualSteps(repo) {
-  return [
-    'Install the Claude GitHub App on the repository: https://github.com/apps/claude',
-    'Create a token from your Claude subscription: claude setup-token',
-    `Store it as a secret (gh prompts for the value): gh secret set CLAUDE_CODE_OAUTH_TOKEN --repo ${repo}`,
-    `Kill switch, when needed: gh variable set AGENTS_PAUSED --body true --repo ${repo}`,
-  ];
 }

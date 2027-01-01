@@ -48,6 +48,7 @@ section('Overwritten', result.overwritten);
 section('Skipped, already exists (use --force to overwrite)', result.skipped);
 section('Skipped, needs --owner <github-user>', result.needsOwner);
 section('Dependency versions kept from the project', result.conflicts);
+section('No longer part of the factory, delete them', result.retired);
 
 if (!existsSync(join(target, '.git'))) {
   console.log(

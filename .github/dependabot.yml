@@ -1,5 +1,5 @@
 # Keeps the pinned action SHAs and the factory's own tooling current. Prefixes make the PR
-# titles Conventional Commits, so they pass the pr-title check.
+# titles Conventional Commits, so they pass the title check.
 version: 2
 updates:
   - package-ecosystem: github-actions

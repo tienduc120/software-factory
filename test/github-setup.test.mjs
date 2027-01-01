@@ -7,8 +7,6 @@ import {
   parseRepo,
 } from '../scripts/lib/github-setup.mjs';
 
-const check = (context) => ({ context, integration_id: 15368 });
-
 describe('buildRuleset', () => {
   it('protects the default branch for a solo owner by default', () => {
     assert.deepStrictEqual(buildRuleset(), {
@@ -37,7 +35,7 @@ describe('buildRuleset', () => {
           parameters: {
             strict_required_status_checks_policy: false,
             do_not_enforce_on_create: false,
-            required_status_checks: [check('ci-passed'), check('pr-title'), check('ai-review')],
+            required_status_checks: [{ context: 'ci-passed', integration_id: 15368 }],
           },
         },
       ],
@@ -58,17 +56,6 @@ describe('buildRuleset', () => {
       allowed_merge_methods: ['squash'],
     });
   });
-
-  it('drops the ai-review check when asked', () => {
-    const checks = buildRuleset({ aiReview: false }).rules.find(
-      (rule) => rule.type === 'required_status_checks',
-    );
-
-    assert.deepStrictEqual(checks?.parameters.required_status_checks, [
-      check('ci-passed'),
-      check('pr-title'),
-    ]);
-  });
 });
 
 describe('setup steps', () => {
@@ -82,7 +69,7 @@ describe('setup steps', () => {
     );
   });
 
-  it('allows squash merges only and creates the agent label', () => {
+  it('allows squash merges only', () => {
     assert.deepStrictEqual(
       buildSettingsSteps('acme/shop').map((step) => step.args),
       [
@@ -104,18 +91,6 @@ describe('setup steps', () => {
           'squash_merge_commit_title=PR_TITLE',
           '-f',
           'squash_merge_commit_message=PR_BODY',
-        ],
-        [
-          'label',
-          'create',
-          'agent',
-          '--repo',
-          'acme/shop',
-          '--color',
-          '5319e7',
-          '--description',
-          'Claude implements this issue and opens a draft PR',
-          '--force',
         ],
       ],
     );
