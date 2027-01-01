@@ -9,6 +9,13 @@ const DEP_FIELDS = ['dependencies', 'devDependencies'];
 // Codex and other agents read `.agents/skills/`; Claude Code reads only `.claude/skills/`.
 const SKILL_SOURCE = '.agents/skills/';
 const SKILL_MIRRORS = ['.claude/skills/'];
+// Files earlier versions installed. A project decides itself when to delete its copies.
+const RETIRED = [
+  ...['ai-review', 'babysit', 'claude', 'pr-title'].map((name) => `.github/workflows/${name}.yml`),
+  ...[SKILL_SOURCE, ...SKILL_MIRRORS].flatMap((dir) =>
+    ['commit', 'open-pr', 'verify'].map((name) => `${dir}${name}/SKILL.md`),
+  ),
+];
 const OWNER_PLACEHOLDER = '@OWNER';
 const OWNER_FORMAT = /^[A-Za-z0-9-]+(\/[A-Za-z0-9._-]+)?$/;
 
@@ -148,6 +155,7 @@ export function install({ target, stack, hooks, owner, force = false }) {
     skipped: [],
     needsOwner: [],
     conflicts: [],
+    retired: RETIRED.filter((rel) => existsSync(join(targetDir, rel))),
   };
   const plan = planFiles(stack, hookRunner, !existsSync(join(targetDir, 'src')));
 
