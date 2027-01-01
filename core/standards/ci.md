@@ -14,7 +14,9 @@
 | After the merge           | nothing: GitHub checks the pull request already merged with `main` |
 
 - Work in a draft and mark the pull request ready when it is finished. Each push to a ready pull request pays for the full gate again.
-- After correcting a rejected title, rerun the failed job; it reads the current title.
+- When the check fails, reproduce that one failure locally, then push once with every fix in it.
+- After changing the title, rerun the job; it reads the current title. After changing the base branch, close and reopen the pull request; the change alone starts no run.
+- Two pull requests can each pass and still break `main` together. Before you merge one that is far behind, update its branch, which runs the check again.
 - A project without a CI budget runs the gate locally once, before the merge, and pastes its output under Evidence.
 - Keep the check in one job. GitHub bills every job by the started minute and sets each one up from nothing.
 - The ruleset and repository settings come from the factory's `setup-github` script, not from clicks in the settings page.

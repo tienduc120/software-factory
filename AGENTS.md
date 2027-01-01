@@ -15,7 +15,7 @@ The factory follows the standards it ships. Read them in the payload:
 
 - `core/standards/principles.md`, `core/standards/git.md`, `core/standards/ci.md`, `core/standards/security.md`
 - `core/standards/review-rubric.md` when reviewing
-- Skills: `core/.agents/skills/<name>/SKILL.md` (`ship-issue`, `commit`, `open-pr`, `review-pr`, `verify`). In this repo the gate is `pnpm verify`.
+- Skills: `core/.agents/skills/<name>/SKILL.md` (`ship-issue`, `review-pr`). In this repo the gate is `pnpm verify`.
 
 ## Commands
 

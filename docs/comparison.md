@@ -16,12 +16,12 @@ Short version: the well-known stacks make **the agent** behave better. This fact
 
 - From pstack: one-rule principles, the author never approves their own merge, evidence before merge, lessons encoded into structure.
 - From superpowers: plan before code, test first, a fresh context per task.
-- From gstack: separate roles (implement, review, QA, ship) as separate skills.
+- From gstack: separate roles, so the one who reviews never wrote the change.
 - From everything-claude-code: hooks that block mistakes as they happen, not only at review (`.agents/guards/guard.mjs`).
 
 ## Where we overlap and won't compete
 
-The agent skills (ship an issue, commit, open a PR, review, verify) overlap with all of the above. Those skills stay thin and point at `standards/`, because the standards and gates are what this repo uniquely provides. If one of those stacks has a better workflow skill, use it alongside the factory; its output still has to pass the same gates.
+The two agent skills (ship an issue, review a pull request) overlap with all of the above. Those skills stay thin and point at `standards/`, because the standards and gates are what this repo uniquely provides. If one of those stacks has a better workflow skill, use it alongside the factory; its output still has to pass the same gates.
 
 ## Building blocks, not alternatives
 

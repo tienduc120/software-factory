@@ -2,7 +2,7 @@
 
 A versioned kit that installs one set of coding standards, agent instructions, and quality gates into every TypeScript/Node project. Code is held to the same bar whether a human or any AI agent wrote it.
 
-What a project gets: standards and an `AGENTS.md` every agent reads, a strict TypeScript toolchain with architecture lint rules, git hooks, a guard that blocks risky agent commands, skills (ship an issue, commit, open a PR, review, verify), a CI workflow that runs the full gate once per change, and a script that protects `main`.
+What a project gets: standards and an `AGENTS.md` every agent reads, a strict TypeScript toolchain with architecture lint rules, git hooks, a guard that blocks risky agent commands, two skills (ship an issue, review a pull request), a CI workflow that runs the full gate once per change, and a script that protects `main`.
 
 ## Use
 
@@ -27,8 +27,7 @@ Rulesets are free on public repositories; private ones need GitHub Pro or an org
 
 ### Day to day
 
-- Ask an agent to ship an issue: it works test first, runs the tests it touches, and opens a draft PR.
-- Have a fresh session review the draft (`review-pr`), then mark it ready. CI runs the full gate, once.
+- Ask an agent to ship an issue: it works test first, opens a draft PR, has it reviewed in a fresh context, and marks it ready. CI then runs the full gate, once.
 - You merge.
 
 Details: [core/standards/ci.md](core/standards/ci.md).

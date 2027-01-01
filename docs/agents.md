@@ -27,13 +27,12 @@
 
 ## Skills and subagents
 
-| Skill        | Does                                                                         |
-| ------------ | ---------------------------------------------------------------------------- |
-| `ship-issue` | issue → acceptance criteria → path by size → test first → verify → draft PR  |
-| `commit`     | stages only the change, writes a Conventional Commit, never skips hooks      |
-| `open-pr`    | self-review against the rubric, push the branch, fill the template, draft PR |
-| `review-pr`  | reviews in a fresh context against the rubric; prints, never posts           |
-| `verify`     | runs the tests a change touches and fixes causes, never the checks           |
+| Skill        | Does                                                                                       |
+| ------------ | ------------------------------------------------------------------------------------------ |
+| `ship-issue` | issue → acceptance criteria → path by size → test first → draft PR → review → ready for CI |
+| `review-pr`  | reviews in a fresh context against the rubric; prints, never posts                         |
+
+There is no skill for what an agent already does well (committing, opening a pull request, fixing a red check). The rules for those are in `standards/`, and the hooks and CI hold them.
 
 Skill files use only the portable frontmatter (`name`, `description`) so every tool can read them. Claude Code also gets a `reviewer` subagent (`.claude/agents/reviewer.md`) so a review always runs in a fresh context.
 
@@ -55,4 +54,4 @@ Codex, Cursor, and other tools get the git and GitHub layers.
 
 - Lefthook by default; Husky + lint-staged when the project already uses Husky or `--hooks husky` is passed.
 - Both run the same checks: format and lint staged files on commit, commitlint on the message, and the push guard before push. The full gate is left to CI, which runs it once per change (`standards/ci.md`).
-- Hooks are a convenience. Anyone, human or agent, can skip them with `--no-verify`; CI runs the same gate and the ruleset requires it, so CI is the real enforcement.
+- Hooks are a convenience. Anyone, human or agent, can skip them with `--no-verify`; CI runs the full gate and the ruleset requires it, so CI is the real enforcement.
